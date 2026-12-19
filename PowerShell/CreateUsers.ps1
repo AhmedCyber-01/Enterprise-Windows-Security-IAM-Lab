@@ -3,12 +3,10 @@
     Bulk-creates AD users from a CSV file and places them in the correct department OU.
 
 .NOTES
-    I wrote this after creating the first few users manually in ADUC, once I understood
-    what fields actually mattered (OU path, department, temp password). Doing it manually
-    first helped me write a script that actually matches what the domain needs instead of
-    guessing at parameters.
+    I wrote this after creating the first few users by hand in ADUC, once I knew
+    which fields actually mattered (OU path, department, temp password).
 
-    Expects a CSV file (Users.csv) with columns:
+    Expects C:\Lab\Users.csv with these columns (see Users.example.csv):
     FirstName,LastName,Department,Username
 
     Example row:

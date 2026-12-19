@@ -1,23 +1,35 @@
 # Lessons Learned
 
-I kept this file separate from the individual documentation pages because a few things I learned span the whole project rather than one specific part.
+[← Back to README](README.md)
 
-## Technical Lessons
+Each doc page ends with its own takeaway. This page is for the things that showed up across the whole project.
 
-- **DNS is the foundation of AD.** My first domain join failure was a DNS misconfiguration on the client, not an AD problem at all. A lot of "AD issues" I've since read about online actually trace back to DNS.
-- **Enabling an audit policy isn't enough by itself.** Between GPO settings not applying until a `gpupdate /force`, and Object Access auditing needing a SACL configured on the actual folder, I learned that auditing has more moving parts than "turn it on."
-- **Group scope matters for auditing.** Global, Domain Local, and Universal groups generate different Event IDs for membership changes (4728 / 4732 / 4756). I didn't know this before building the lab.
-- **Least privilege has to be tested, not just configured.** I found a leftover "Authenticated Users" permission on a share that I never would have caught without logging in as a low-privilege test account and trying to access it directly.
-- **Offboarding needs a defined order of operations.** Disabling an account without removing its group memberships leaves a gap - if the account is ever re-enabled (by mistake or otherwise), it comes back with full access. I only caught this because I made the mistake myself and then had to fix it.
+---
 
-## Process / Workflow Lessons
+## Technical
 
-- Doing each task manually before scripting it made the scripts better, because I understood exactly what needed automating instead of guessing at parameters.
-- Testing detections against events I generated myself (rather than trusting the query looked syntactically correct) caught mistakes early - a couple of my first SPL queries returned zero results because I had the wrong field name.
-- Writing the incident scenarios based on my own mistakes (the offboarding gap, the leftover share permission) made them feel a lot more real than scenarios I would have just invented from scratch.
+**DNS comes first.** My very first blocker, the failed domain join, had nothing to do with AD itself. The client was asking my router for DNS instead of the DC. Now when something AD-related breaks, I check DNS before anything else.
 
-## What I'd Do Differently Next Time
+**"Enabled" doesn't mean "working."** Auditing taught me this twice. The audit GPO did nothing until `gpupdate /force` applied it. Then Object Access auditing still logged nothing until I set a SACL on the actual folder. Turning a setting on is only one step. Checking that it took effect is the other.
 
-- Set up a second domain controller from the start, so I could also document replication and understand what happens when one DC goes down.
-- Add Sysmon earlier in the process - I only thought about process-level telemetry after finishing the Windows Security log work, and it would have made the "compromised account" investigation scenario more realistic.
-- Keep a running log of mistakes as I made them, rather than trying to remember them afterward for this documentation. A few smaller issues I ran into definitely didn't make it into these docs because I forgot the details by the time I sat down to write.
+**Group scope changes the Event ID.** Adding a user to a Global, Domain Local, or Universal group logs 4728, 4732, or 4756. A detection that only looks for one of them has a blind spot.
+
+**Least privilege has to be tested as the user.** My RBAC groups were set up right, and a Sales user could *still* see the IT share because of a leftover `Authenticated Users` permission. I only found it by logging in as that user and trying.
+
+**Offboarding is about order, not just steps.** My first offboarding script disabled accounts but left their group memberships alone. If one of those accounts got re-enabled, it would have come straight back with full access. Removing groups *first* closes that gap.
+
+---
+
+## How I worked
+
+- **Manual first, script second.** Doing each task by hand in ADUC before scripting it meant I knew which parameters actually mattered. The scripts came out shorter and more correct because of it.
+- **Generate the event before trusting it.** I didn't assume an action would log what the docs said. I did the action, then went and found the event. That's how I learned about the three different group-membership Event IDs.
+- **My mistakes were the best material.** The offboarding gap and the leftover share permission taught me more than anything that went right, which is why they're written up in detail.
+
+---
+
+## What I'd do differently
+
+- **Two domain controllers from day one**, so I could learn replication and see what happens when one goes down.
+- **Install Sysmon early.** I only thought about process-level logging after finishing the Security log work. It would have given much more detail about what an account actually did after logging in.
+- **Keep a mistake log while building.** I wrote these docs afterward, and some smaller problems I hit didn't make it in because I'd forgotten the details. Next time I'm writing things down as they happen.

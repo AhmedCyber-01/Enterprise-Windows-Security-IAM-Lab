@@ -1,114 +1,104 @@
 # Architecture
 
-This page explains how the lab is put together: what machines exist, how the domain is organized, and how logs get from the domain controller into Splunk.
+How the lab is put together: which machines exist, how the domain is organized, how access is decided, and how security events get logged.
 
-The editable diagram lives in `Network-Diagram.drawio` and the exported image is `Architecture.png`. Everything below is a text version so you can follow along without opening anything else.
+![Lab architecture](Architecture.svg)
 
 ---
 
-## The big picture
+## Machines and network
 
-Everything runs on one host machine in VirtualBox. There are three VMs:
+Everything runs as VirtualBox VMs on one laptop. All of them sit on a VirtualBox **internal network**, so they can reach each other but not my home network or the internet. I did that on purpose because later I generate failed logons and other noisy activity, and I didn't want any of it leaving the lab.
+
+```mermaid
+flowchart TB
+    subgraph NET["VirtualBox internal network"]
+        DC["<b>DC01</b><br/>Windows Server 2022<br/>AD DS, DNS, file shares<br/>192.168.10.10"]
+        CL["<b>CLIENT01</b><br/>Windows 11<br/>DNS → 192.168.10.10"]
+    end
+    CL <-->|"Kerberos logon<br/>Group Policy<br/>SMB file shares"| DC
+```
 
 | VM | OS | Role |
 |---|---|---|
-| **DC01** | Windows Server 2022 | Domain controller for `corp.local` (AD DS, DNS) |
-| **CLIENT01** | Windows 11 | Domain-joined workstation, used to test logins, permissions and attacks |
-| **Splunk** | Splunk Enterprise | Collects and searches logs forwarded from DC01 |
+| DC01 | Windows Server 2022 | Domain controller for `corp.local`, DNS server, hosts the department shares |
+| CLIENT01 | Windows 11 | Domain-joined workstation for testing logons and access |
 
-All three sit on the same internal VirtualBox network, so they can talk to each other but aren't exposed to my home network.
-
-```
-                    ┌──────────────────────────────┐
-                    │        VirtualBox Host       │
-                    │                              │
-                    │   Internal network (lab only)│
-                    └──────────────┬───────────────┘
-                                   │
-        ┌──────────────────────────┼──────────────────────────┐
-        │                          │                          │
-┌───────▼────────┐        ┌────────▼────────┐        ┌────────▼────────┐
-│     DC01       │        │    CLIENT01     │        │     Splunk      │
-│ Win Server 2022│◄──────►│   Windows 11    │        │  Log collection │
-│ AD DS + DNS    │ auth / │ joined to       │        │  + search       │
-│ corp.local     │ GPO    │ corp.local      │        │                 │
-└───────┬────────┘        └─────────────────┘        └────────▲────────┘
-        │                                                     │
-        │        Security event logs (Universal Forwarder)    │
-        └─────────────────────────────────────────────────────┘
-```
+The one setting that matters most here: **CLIENT01 uses DC01 as its DNS server.** The client finds the domain through DNS, and pointing it at my router instead was the first thing that broke (more in [01-Environment](../Documentation/01-Environment.md)).
 
 ---
 
-## Domain and OU structure
+## Domain layout
 
-I built the OU structure first and diagrammed it afterward. Each department gets its own OU, and each OU holds its own users and security groups. Keeping departments separate makes it way easier to apply Group Policy and permissions per team.
+I kept the OUs flat: one per department at the top of the domain, plus two utility OUs.
 
-```
-corp.local
-│
-├── HR
-│   ├── Users
-│   └── Groups
-│       └── HR-Staff
-│
-├── Finance
-│   ├── Users
-│   └── Groups
-│       └── Finance-Staff
-│
-├── IT
-│   ├── Users
-│   └── Groups
-│       └── IT-Admins
-│
-└── Sales
-    ├── Users
-    └── Groups
-        └── Sales-Staff
+```mermaid
+flowchart TB
+    D["corp.local"]
+    D --> HR["HR"]
+    D --> FIN["Finance"]
+    D --> IT["IT"]
+    D --> SAL["Sales"]
+    D --> GRP["Groups<br/><i>all 9 security groups</i>"]
+    D --> DIS["Disabled Users<br/><i>offboarded accounts</i>"]
+    HR --> U1["priya.sharma"]
+    FIN --> U2["arjun.mehta"]
+    IT --> U3["rohit.verma"]
+    SAL --> U4["sneha.rao"]
 ```
 
-> The group names above are the naming pattern I used. Check AD Users and Computers for the exact names if you're comparing against my scripts.
+- **Department OUs** hold that department's users. If I want to apply a Group Policy to just one team, there's already a place to link it.
+- **Groups** holds every security group in one spot, so I don't have to hunt through departments to find them.
+- **Disabled Users** is where offboarded accounts go. They're kept (disabled, no group memberships) instead of deleted, so their history is still there if anyone needs to look back.
+
+Screenshot from ADUC: [ou-structure.png](../Screenshots/AD/ou-structure.png)
 
 ---
 
-## How access is controlled (RBAC)
+## How access is decided
 
-The basic rule: **permissions go to groups, never directly to users.**
+The rule I followed everywhere: **permissions go to groups, users go into groups.** No user is ever put directly on a folder's permission list.
 
+```mermaid
+flowchart LR
+    U["User<br/>priya.sharma"] -->|member of| G["Security group<br/>HR_Read"]
+    G -->|granted Read on| S["HR share<br/>on DC01"]
 ```
-User  ──►  Security Group  ──►  NTFS permissions on a shared folder
-```
 
-So if someone moves from Sales to Finance, I just change their group membership. I don't have to hunt down every folder they had access to. This is the same role-based access control idea real companies use, just at a much smaller scale.
+So when someone changes department, I move them between groups and their access follows. I never have to go back and edit folder permissions. Full group list and permission matrix: [03-RBAC](../Documentation/03-RBAC.md).
 
 ---
 
 ## How logging works
 
-1. DC01 generates Windows Security events (logons, failed logons, account changes, group membership changes, etc.).
-2. The Splunk Universal Forwarder on DC01 ships those events to the Splunk server.
-3. In Splunk, I search the logs and run detection rules mapped to MITRE ATT&CK techniques.
-
+```mermaid
+flowchart LR
+    A["Something happens<br/>(logon, new user,<br/>group change)"] --> B["Audit policy<br/>(GPO) says<br/>record it"]
+    B --> C["DC01 Windows<br/>Security log"]
+    C --> D["Reviewed in<br/>Event Viewer"]
 ```
-DC01 Security Log ──► Universal Forwarder ──► Splunk ──► Searches + detections
-```
 
-This is the part that turns the lab from "I set up AD" into "I can actually see what's happening in AD," which is the stuff a SOC role cares about.
+1. Audit policy, pushed through Group Policy, tells DC01 which actions to record.
+2. Those actions land in DC01's Security log as events (4720 for a new user, 4625 for a failed logon, and so on).
+3. I check them in Event Viewer and confirm each action produced the event I expected ([07](../Documentation/07-Auditing.md)).
+
+Without step 1, nothing interesting gets logged at all. Which attacker techniques these events relate to is covered in [08 - MITRE ATT&CK mapping](../Documentation/08-MITRE-Mapping.md).
 
 ---
 
-## Why it's built this way
+## Why I made these choices
 
-- **One domain, one DC.** Enough to learn AD without the extra headache of replication between multiple DCs.
-- **Department OUs.** Mirrors how a small company would actually organize things and gives Group Policy something real to target.
-- **Isolated network.** I'm generating attack activity on purpose, so it stays off my home network.
-- **Splunk on its own VM.** Keeps the log server separate from the thing being monitored, like it would be in a real environment.
+| Choice | Reason |
+|---|---|
+| One DC | Enough to learn AD properly without also debugging replication. A second DC is on my list. |
+| Flat department OUs | Matches how a small company would organize things, and gives Group Policy a clear target. |
+| Groups in their own OU | Easier to find and manage than scattering them across departments. |
+| Internal network only | I'm generating failed logons and other suspicious activity on purpose. It stays in the lab. |
 
 ---
 
 ## What I'd add next
 
-- A second client so I can test lateral movement between workstations
-- Forwarding logs from CLIENT01 too, not just the DC
-- Sysmon on both machines for more detailed process and network events
+- A second workstation, to see what lateral movement between machines looks like in the logs
+- Send DC01's and CLIENT01's logs to a SIEM so the events can be searched and alerted on
+- Sysmon on both machines for process and network detail

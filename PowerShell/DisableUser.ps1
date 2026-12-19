@@ -4,15 +4,13 @@
     and moves it to the Disabled Users OU.
 
 .NOTES
-    This is the corrected version of my offboarding script. My first version only
-    disabled the account and moved it, without removing group memberships - see
-    the "Mistake I Made" section in Documentation/05-UserProvisioning.md and
-    Incident Scenario 4 in Documentation/10-IncidentResponse.md for why I changed
-    the order of operations here.
+    This is the fixed version of my offboarding script. My first version only
+    disabled the account and moved it, and left all group memberships in place.
+    If that account were ever re-enabled, it would come back with full access.
+    See "The mistake I made" in Documentation/05-UserProvisioning.md.
 
-    Order matters: remove groups BEFORE moving/disabling, so there's no window
-    where a disabled-but-not-yet-cleaned-up account could be re-enabled with its
-    old access still intact.
+    Order matters: remove groups first, then disable, then move. That way there's
+    never a moment where a disabled account still holds its old access.
 
 .EXAMPLE
     .\DisableUser.ps1 -Username "priya.sharma"

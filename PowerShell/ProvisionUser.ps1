@@ -4,9 +4,9 @@
     and adds them to the correct department group.
 
 .NOTES
-    This is the script version of the manual steps in Documentation/05-UserProvisioning.md.
-    I wrote the manual steps first, then turned them into this script once I was doing
-    the same thing over and over for each new test user.
+    Script version of the "Joiner" steps in Documentation/05-UserProvisioning.md.
+    I did these by hand for the first few users, then wrote this once I was
+    repeating the same clicks for every new account.
 
 .EXAMPLE
     .\ProvisionUser.ps1 -FirstName "Arjun" -LastName "Mehta" -Department "Finance" -AccessLevel "Read"
