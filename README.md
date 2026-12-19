@@ -122,6 +122,4 @@ Active Directory administration · OU and group design · RBAC and NTFS/share pe
 - Send the logs to a SIEM (Splunk or Elastic) and turn the ATT&CK mapping into real detection rules
 - A second workstation to practice spotting lateral movement
 
----
 
-*Built and documented by [Ahmed Mohammed](https://v0-ahmedportfolio.vercel.app/). All usernames, IPs and passwords here are lab-only.*
