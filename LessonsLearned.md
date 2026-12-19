@@ -23,13 +23,13 @@ Each doc page ends with its own takeaway. This page is for the things that showe
 ## How I worked
 
 - **Manual first, script second.** Doing each task by hand in ADUC before scripting it meant I knew which parameters actually mattered. The scripts came out shorter and more correct because of it.
-- **Test detections against real events.** A couple of my first Splunk searches returned nothing because I had the wrong field name. They looked fine on screen. Running them against events I'd generated myself is what exposed it.
-- **Use your own mistakes as scenarios.** The investigation scenarios I wrote are built on things that actually went wrong in this lab (the offboarding gap, the leftover share permission). They feel much more real than anything I'd have made up.
+- **Generate the event before trusting it.** I didn't assume an action would log what the docs said. I did the action, then went and found the event. That's how I learned about the three different group-membership Event IDs.
+- **My mistakes were the best material.** The offboarding gap and the leftover share permission taught me more than anything that went right, which is why they're written up in detail.
 
 ---
 
 ## What I'd do differently
 
 - **Two domain controllers from day one**, so I could learn replication and see what happens when one goes down.
-- **Install Sysmon early.** I only thought about process-level logging after finishing the Security log work. It would've made the compromised-account investigation much richer.
+- **Install Sysmon early.** I only thought about process-level logging after finishing the Security log work. It would have given much more detail about what an account actually did after logging in.
 - **Keep a mistake log while building.** I wrote these docs afterward, and some smaller problems I hit didn't make it in because I'd forgotten the details. Next time I'm writing things down as they happen.

@@ -4,9 +4,9 @@
 ![Windows 11](https://img.shields.io/badge/Client-Windows_11-0078D6?logo=windows11&logoColor=white)
 ![Active Directory](https://img.shields.io/badge/Active_Directory-corp.local-2b579a)
 ![PowerShell](https://img.shields.io/badge/PowerShell-automation-5391FE?logo=powershell&logoColor=white)
-![Splunk](https://img.shields.io/badge/Splunk-monitoring-000000?logo=splunk&logoColor=white)
+![MITRE ATT&CK](https://img.shields.io/badge/MITRE_ATT%26CK-mapped-red)
 
-A small Active Directory environment I built from scratch in VirtualBox to learn how identity and access actually work inside a Windows company network: creating users, controlling who can open which folder, enforcing password rules, and watching all of it show up in the Windows Security log and in Splunk.
+A small Active Directory environment I built from scratch in VirtualBox to learn how identity and access actually work inside a Windows company network: creating users, controlling who can open which folder, enforcing password rules, and seeing all of it show up in the Windows Security log.
 
 I'm a recent CS grad moving into security, and I wanted something more real than reading about AD. Everything in this repo is from my own build, including the parts that broke.
 
@@ -19,17 +19,14 @@ flowchart LR
     subgraph VB["VirtualBox host (internal network, no internet exposure)"]
         DC["DC01<br/>Windows Server 2022<br/>AD DS + DNS<br/>192.168.10.10"]
         CL["CLIENT01<br/>Windows 11<br/>joined to corp.local"]
-        SP["Splunk<br/>Splunk Enterprise"]
     end
     CL -- "logons, Group Policy,<br/>file share access" --> DC
-    DC -- "Security event logs<br/>(Universal Forwarder)" --> SP
 ```
 
 | Machine | OS | What it does |
 |---|---|---|
 | **DC01** | Windows Server 2022 | Domain controller and DNS server for `corp.local`. Also hosts the department file shares. |
 | **CLIENT01** | Windows 11 | Domain-joined workstation. I log in here as different test users to check what they can and can't reach. |
-| **Splunk** | Splunk Enterprise | Receives the DC's Security log so I can search it and build detections. |
 
 More detail on how it fits together: [Architecture](Architecture/README.md)
 
@@ -43,7 +40,8 @@ More detail on how it fits together: [Architecture](Architecture/README.md)
 - **Least privilege, tested.** Logged in as each test user and tried to open every share. That's how I caught a leftover `Authenticated Users` permission I would've missed otherwise.
 - **The full user lifecycle.** Onboarding, department changes, and offboarding, done by hand first and then scripted in PowerShell.
 - **Group Policy.** Password rules, account lockout, a stricter fine-grained password policy for admins, and audit policy.
-- **Auditing and monitoring.** Generated and verified the key Security events (4720, 4625, 4740, 4728 and others) in Event Viewer, then forwarded them to Splunk.
+- **Auditing.** Generated and verified the key Security events (4720, 4625, 4740, 4728 and others) myself in Event Viewer.
+- **MITRE ATT&CK mapping.** Mapped what I built and the events I verified to the attacker techniques they defend against or would record.
 
 ---
 
@@ -80,6 +78,7 @@ I wrote up each part in the order I built it.
 | 05 | [User lifecycle](Documentation/05-UserProvisioning.md) | Onboarding, role changes, offboarding, and the offboarding mistake I made |
 | 06 | [Group Policy](Documentation/06-GroupPolicy.md) | Password, lockout and audit policy |
 | 07 | [Windows auditing](Documentation/07-Auditing.md) | Which Event IDs each action produces, verified in Event Viewer |
+| 08 | [MITRE ATT&CK mapping](Documentation/08-MITRE-Mapping.md) | How the lab's controls and logged events line up with real attacker techniques |
 
 Also worth reading: [Lessons learned](LessonsLearned.md), the things that cut across the whole project.
 
@@ -102,7 +101,7 @@ How to run them: [PowerShell/README.md](PowerShell/README.md)
 
 ```text
 ├── Architecture/        Diagram + explanation of how the lab is wired
-├── Documentation/       Step-by-step write-ups (01–07)
+├── Documentation/       Step-by-step write-ups (01–08)
 ├── PowerShell/          Automation scripts + example CSV
 ├── Screenshots/         Proof from the real build, grouped by topic
 └── LessonsLearned.md    The bigger takeaways
@@ -112,7 +111,7 @@ How to run them: [PowerShell/README.md](PowerShell/README.md)
 
 ## Skills this shows
 
-Active Directory administration · OU and group design · RBAC and NTFS/share permissions · least privilege testing · identity lifecycle (joiner/mover/leaver) · Group Policy and fine-grained password policies · Windows Security event auditing · Splunk log forwarding · PowerShell automation · troubleshooting DNS and GPO problems
+Active Directory administration · OU and group design · RBAC and NTFS/share permissions · least privilege testing · identity lifecycle (joiner/mover/leaver) · Group Policy and fine-grained password policies · Windows Security event auditing · MITRE ATT&CK mapping · PowerShell automation · troubleshooting DNS and GPO problems
 
 ---
 
@@ -120,7 +119,7 @@ Active Directory administration · OU and group design · RBAC and NTFS/share pe
 
 - A second domain controller to learn replication and what happens when one DC goes down
 - Sysmon on both machines for process-level detail
-- Forwarding CLIENT01's logs to Splunk too, not just the DC's
+- Send the logs to a SIEM (Splunk or Elastic) and turn the ATT&CK mapping into real detection rules
 - A second workstation to practice spotting lateral movement
 
 ---

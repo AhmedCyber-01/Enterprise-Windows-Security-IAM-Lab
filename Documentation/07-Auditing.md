@@ -1,6 +1,6 @@
 # 07 - Windows Auditing
 
-[← 06 - Group Policy](06-GroupPolicy.md) · [Back to README](../README.md)
+[← 06 - Group Policy](06-GroupPolicy.md) · Next: [08 - MITRE ATT&CK Mapping →](08-MITRE-Mapping.md)
 
 With audit policy in place, I wanted to see exactly what each admin action looks like in the Windows Security log. So for each one I did the action myself and then found the event it created in **Event Viewer** on DC01.
 
@@ -8,7 +8,6 @@ With audit policy in place, I wanted to see exactly what each admin action looks
 flowchart LR
     A["Do the action<br/>(e.g. create user)"] --> B["Find the event<br/>in Event Viewer"]
     B --> C["Confirm Event ID<br/>and details"]
-    C --> D["Forward to Splunk"]
 ```
 
 ---

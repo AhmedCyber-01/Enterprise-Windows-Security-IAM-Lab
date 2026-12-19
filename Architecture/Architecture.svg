@@ -63,11 +63,6 @@
   <text x="450" y="423" font-size="12" fill="#fff" text-anchor="middle" font-weight="bold">CLIENT01</text>
   <text x="450" y="440" font-size="10" fill="#e6e6e6" text-anchor="middle">Windows 11 - domain joined</text>
 
-  <!-- Splunk -->
-  <line x1="450" y1="115" x2="700" y2="480" stroke="#999" stroke-width="1.2" stroke-dasharray="4,3"/>
-  <rect x="620" y="480" width="200" height="60" rx="6" fill="#d9534f"/>
-  <text x="720" y="503" font-size="12" fill="#fff" text-anchor="middle" font-weight="bold">Splunk Enterprise</text>
-  <text x="720" y="521" font-size="10" fill="#fbe3e2" text-anchor="middle">Receives Security event logs</text>
 
-  <text x="450" y="590" font-size="10" fill="#777" text-anchor="middle">All hosts are VirtualBox VMs on an VirtualBox internal network - not exposed to the internet</text>
+  <text x="450" y="590" font-size="10" fill="#777" text-anchor="middle">All hosts are VMs on a VirtualBox internal network - not exposed to the internet</text>
 </svg>

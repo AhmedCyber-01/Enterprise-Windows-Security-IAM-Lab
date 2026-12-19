@@ -12,7 +12,6 @@ The goal for this step was simple: get a domain controller running, get a Window
 |---|---|---|
 | DC01 | Domain controller, DNS | Windows Server 2022 |
 | CLIENT01 | Domain workstation | Windows 11 |
-| Splunk | Log collection | Splunk Enterprise |
 
 - **DC01 IP:** `192.168.10.10`
 

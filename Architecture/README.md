@@ -1,6 +1,6 @@
 # Architecture
 
-How the lab is put together: which machines exist, how the domain is organized, how access is decided, and how logs get to Splunk.
+How the lab is put together: which machines exist, how the domain is organized, how access is decided, and how security events get logged.
 
 ![Lab architecture](Architecture.svg)
 
@@ -15,17 +15,14 @@ flowchart TB
     subgraph NET["VirtualBox internal network"]
         DC["<b>DC01</b><br/>Windows Server 2022<br/>AD DS, DNS, file shares<br/>192.168.10.10"]
         CL["<b>CLIENT01</b><br/>Windows 11<br/>DNS → 192.168.10.10"]
-        SP["<b>Splunk</b><br/>Splunk Enterprise"]
     end
     CL <-->|"Kerberos logon<br/>Group Policy<br/>SMB file shares"| DC
-    DC -->|"Security log via<br/>Universal Forwarder"| SP
 ```
 
 | VM | OS | Role |
 |---|---|---|
 | DC01 | Windows Server 2022 | Domain controller for `corp.local`, DNS server, hosts the department shares |
 | CLIENT01 | Windows 11 | Domain-joined workstation for testing logons and access |
-| Splunk | Splunk Enterprise | Receives and indexes DC01's Security log |
 
 The one setting that matters most here: **CLIENT01 uses DC01 as its DNS server.** The client finds the domain through DNS, and pointing it at my router instead was the first thing that broke (more in [01-Environment](../Documentation/01-Environment.md)).
 
@@ -78,16 +75,14 @@ So when someone changes department, I move them between groups and their access 
 flowchart LR
     A["Something happens<br/>(logon, new user,<br/>group change)"] --> B["Audit policy<br/>(GPO) says<br/>record it"]
     B --> C["DC01 Windows<br/>Security log"]
-    C --> D["Splunk Universal<br/>Forwarder"]
-    D --> E["Splunk<br/>search + detections"]
+    C --> D["Reviewed in<br/>Event Viewer"]
 ```
 
 1. Audit policy, pushed through Group Policy, tells DC01 which actions to record.
 2. Those actions land in DC01's Security log as events (4720 for a new user, 4625 for a failed logon, and so on).
-3. The Universal Forwarder on DC01 sends the log to Splunk.
-4. In Splunk I search the events and run detections against them.
+3. I check them in Event Viewer and confirm each action produced the event I expected ([07](../Documentation/07-Auditing.md)).
 
-Without step 1, nothing interesting gets logged. Without step 3, I'd be stuck clicking through Event Viewer on the DC.
+Without step 1, nothing interesting gets logged at all. Which attacker techniques these events relate to is covered in [08 - MITRE ATT&CK mapping](../Documentation/08-MITRE-Mapping.md).
 
 ---
 
@@ -99,12 +94,11 @@ Without step 1, nothing interesting gets logged. Without step 3, I'd be stuck cl
 | Flat department OUs | Matches how a small company would organize things, and gives Group Policy a clear target. |
 | Groups in their own OU | Easier to find and manage than scattering them across departments. |
 | Internal network only | I'm generating failed logons and other suspicious activity on purpose. It stays in the lab. |
-| Splunk on its own VM | The log server shouldn't live on the machine it's watching. |
 
 ---
 
 ## What I'd add next
 
 - A second workstation, to see what lateral movement between machines looks like in the logs
-- Forward CLIENT01's logs too, not only DC01's
+- Send DC01's and CLIENT01's logs to a SIEM so the events can be searched and alerted on
 - Sysmon on both machines for process and network detail
