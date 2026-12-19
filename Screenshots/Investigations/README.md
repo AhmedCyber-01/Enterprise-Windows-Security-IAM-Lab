@@ -1,5 +1,5 @@
 # Investigations Screenshots
 
-Screenshots from my own lab build for the Investigations section go in this folder.
+[← All screenshots](../README.md)
 
-
+Screenshots for the investigation scenarios. Being added.

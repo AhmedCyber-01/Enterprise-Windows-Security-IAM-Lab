@@ -1,4 +1,5 @@
 # Splunk Screenshots
 
-Screenshots from my own lab build for the Splunk section go in this folder.
+[← All screenshots](../README.md)
 
+Splunk searches and detections built on DC01's forwarded Security log. Screenshots are being added.

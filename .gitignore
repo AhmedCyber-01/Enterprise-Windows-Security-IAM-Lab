@@ -10,3 +10,6 @@ Thumbs.db
 *.csv
 *.pfx
 *.pem
+
+# Keep the example CSV
+!PowerShell/Users.example.csv

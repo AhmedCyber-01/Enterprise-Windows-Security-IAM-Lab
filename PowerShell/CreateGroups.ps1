@@ -3,10 +3,12 @@
     Creates the department-based RBAC security groups used throughout this lab.
 
 .NOTES
-    These are the groups referenced in Documentation/03-RBAC.md. I hardcoded them here
-    rather than reading from a CSV since there are only a handful and they don't change
-    often - if I were doing this for a bigger environment I'd read the group list from
-    a config file instead.
+    These are the groups from Documentation/03-RBAC.md. I hardcoded the list
+    because there are only nine and they rarely change. For a bigger environment
+    I'd read them from a config file instead.
+
+    All groups are Global scope, which is why membership changes log Event 4728
+    (see Documentation/07-Auditing.md).
 #>
 
 Import-Module ActiveDirectory
